@@ -1,0 +1,142 @@
+---
+title: "Install Gymnasia: Expo Go, native builds, and EAS Build"
+description: "Set up your environment, install Expo Go (SDK 54), run Gymnasia on iOS or Android via tunnel, and build a production APK with EAS."
+---
+
+Gymnasia runs as an Expo React Native app on iOS and Android. For day-to-day development and testing, the fastest path is the **Expo Go** client on your physical device — no Xcode or Android Studio build required. For production distribution or native module testing, you can build a native binary with EAS Build.
+
+## Prerequisites
+
+Before you start, make sure you have the following installed:
+
+- **Node.js** 18 or later (verify with `node --version`)
+- **npm** 9 or later (comes with Node.js — verify with `npm --version`)
+- **Expo Go** on your phone — download from the App Store or Google Play. Install the current version, which targets **SDK 54** — the version Gymnasia is built on.
+
+<Tabs>
+  <Tab title="iOS">
+    Search for **Expo Go** in the App Store. Expo Go on iOS requires iOS 13 or later.
+  </Tab>
+  <Tab title="Android">
+    Search for **Expo Go** on Google Play. Expo Go on Android requires Android 5 or later.
+
+    If you see an SDK incompatibility message after scanning the QR code, uninstall Expo Go and reinstall the latest version from Google Play.
+  </Tab>
+</Tabs>
+
+## Clone and install
+
+Clone the repository and install all workspace dependencies from the repo root.
+
+```bash
+git clone https://github.com/maximofn/gymnasia.git
+cd gymnasia
+npm install
+```
+
+`npm install` resolves packages for all workspaces in the monorepo in a single pass. You do not need to `cd` into `apps/mobile` and run install separately.
+
+## Run on a mobile device with Expo Go
+
+Use tunnel mode to serve the Metro bundle over the internet rather than your local network. This avoids issues caused by firewalls, VPNs, or mobile hotspots.
+
+```bash
+npm --workspace apps/mobile run start -- --tunnel --clear
+```
+
+After the server starts, watch for these two lines in the terminal output before scanning:
+
+```
+Tunnel connected.
+Tunnel ready.
+```
+
+<Warning>
+  Use `npm --workspace apps/mobile run start -- --tunnel --clear` — **not** `npm run dev:mobile -- --tunnel --clear`. The root-level alias does not always forward the `--tunnel` flag through the workspace command chain, and Metro may start in LAN mode without telling you. Always verify that the displayed URL contains `exp.direct` before scanning.
+</Warning>
+
+<Tip>
+  Confirm the QR URL starts with `exp://` and contains `.exp.direct` — for example `exp://u.exp.direct/...`. A URL in the form `exp://192.168.x.x:8081` means tunnel mode is not active. If you see a local IP, stop Metro and re-run with `--tunnel --clear`.
+</Tip>
+
+Once the tunnel is ready, open Expo Go on your phone and scan the QR code displayed in your terminal or browser. Gymnasia loads within a few seconds.
+
+## Run directly on Android
+
+To run on a USB-connected Android device or emulator without Expo Go, use the native build command. This requires Android Studio and the Android SDK to be installed.
+
+```bash
+npm --workspace apps/mobile run android
+```
+
+This compiles a debug build and installs it directly on the connected device. You do not need Expo Go for this method.
+
+<Tabs>
+  <Tab title="Physical device">
+    Enable **USB debugging** in Android developer options, connect via USB, and run the command above. Your device should appear in the ADB device list (`adb devices`).
+  </Tab>
+  <Tab title="Emulator">
+    Start an emulator from Android Studio's AVD Manager first, then run `npm --workspace apps/mobile run android`. The build installs automatically into the running emulator.
+  </Tab>
+</Tabs>
+
+## Build for production with EAS
+
+Gymnasia is configured for [Expo Application Services (EAS) Build](https://docs.expo.dev/build/introduction/). The EAS project ID is already set in `apps/mobile/app.json`.
+
+Install the EAS CLI and log in to your Expo account:
+
+```bash
+npm install -g eas-cli
+eas login
+```
+
+Then trigger a build:
+
+<Tabs>
+  <Tab title="Android APK">
+    ```bash
+    eas build --platform android --profile preview
+    ```
+
+    This produces a standalone `.apk` you can install directly on any Android device without going through the Play Store.
+  </Tab>
+  <Tab title="iOS">
+    ```bash
+    eas build --platform ios
+    ```
+
+    iOS builds require an Apple Developer account. EAS handles provisioning profiles and signing automatically.
+  </Tab>
+</Tabs>
+
+<Note>
+  You can also run `eas build --platform all` to build both platforms at once. Build output and download links appear in your [Expo dashboard](https://expo.dev).
+</Note>
+
+## Troubleshooting
+
+**Expo Go shows "Failed to download remote update"**
+
+1. Confirm tunnel mode is active — look for `Tunnel ready.` and an `exp.direct` URL.
+2. On Android, reset Expo Go app data or reinstall it from Google Play.
+3. Stop Metro and restart with `npm --workspace apps/mobile run start -- --tunnel --clear`.
+4. Re-scan the QR code while Metro is still running.
+
+**Metro returns HTTP 500**
+
+The `babel-preset-expo` package may be missing or out of sync with your SDK version. Fix it with:
+
+```bash
+npm --workspace apps/mobile exec expo install babel-preset-expo
+```
+
+**SDK incompatibility error in Expo Go**
+
+Verify the project is on SDK 54:
+
+```bash
+npx expo config --type public
+```
+
+Check that `sdkVersion` shows `54.0.0`. If not, ensure you are running the latest version of Expo Go that targets SDK 54.

@@ -1,0 +1,101 @@
+---
+title: "Supported AI providers and models: Anthropic, OpenAI, Google"
+description: "Compare Anthropic Claude, OpenAI GPT, and Google Gemini — models available, thinking and reasoning support, and how to get an API key for each."
+keywords: ["Anthropic", "OpenAI", "Google", "Claude", "GPT", "Gemini", "models", "reasoning", "thinking", "BYOK"]
+---
+
+Gymnasia supports three AI providers: Anthropic, OpenAI, and Google. All three work with the same BYOK model — you bring your own API key and calls go directly from your device to the provider. The providers differ in model families, thinking and reasoning capabilities, and how reasoning effort is configured. You can configure keys for multiple providers simultaneously and switch the active provider independently for chat and for food photo estimation.
+
+<Tabs>
+  <Tab title="Anthropic">
+    Anthropic powers the AI coaching chat with Claude models. The default model is `claude-3-5-sonnet-latest`.
+
+    **Available models**
+
+    All models available on your Anthropic account are listed dynamically by fetching `/v1/models`. Common choices include:
+
+    - `claude-3-5-sonnet-latest` — balanced speed and capability, the default
+    - `claude-opus-4` — highest capability for complex reasoning tasks
+
+    You can override the default from **Settings → AI Provider → Anthropic → Model**.
+
+    **Extended thinking**
+
+    Anthropic supports extended thinking, where the model works through a reasoning trace before producing a final answer. Gymnasia enables this automatically on supported models with a thinking token budget of 1024 tokens. The thinking trace appears as a collapsible block above the final response.
+
+    **API version**
+
+    All requests to the Anthropic API use version `2023-06-01`. This is the only stable version accepted by Anthropic's endpoints — newer version strings such as `2025-01-01` are rejected.
+
+    **How to get an API key**
+
+    Sign up or log in at [console.anthropic.com](https://console.anthropic.com), go to **API Keys**, and create a new key. Paste it into **Settings → AI Provider → Anthropic**.
+
+    **Note for browser testing only:** The Anthropic API does not allow direct browser calls due to CORS policy. This restriction does not affect the mobile app; it only applies when running Gymnasia in a browser during development.
+  </Tab>
+  <Tab title="OpenAI">
+    OpenAI powers the AI coaching chat and food estimation with GPT and o-series models. The default model is `gpt-5-mini`.
+
+    **Available models**
+
+    Models are fetched dynamically from `/v1/models`. Common options include:
+
+    - `gpt-5-mini` — default, fast and cost-efficient
+    - `gpt-5`, `gpt-5.1`, `gpt-5.2`, `gpt-5.3`, `gpt-5.4` — higher capability
+    - `gpt-5-pro`, `gpt-5.4-pro` — maximum capability
+    - `o`-series (e.g. `o1`, `o3`) — reasoning-optimised models
+
+    **Reasoning effort**
+
+    For models that support it, you can configure the `reasoning_effort` field. This controls how much compute the model spends on internal reasoning before replying. The available levels and their default support per model family are:
+
+    | Value | Label | Supported on |
+    |---|---|---|
+    | `none` | Ninguno | gpt-5.2, gpt-5.3, gpt-5.4 series |
+    | `minimal` | Minimo | gpt-5, gpt-5-mini series |
+    | `low` | Bajo | most gpt-5 and o-series |
+    | `medium` | Medio | most gpt-5 and o-series (default) |
+    | `high` | Alto | all reasoning-capable models |
+    | `xhigh` | Muy alto | gpt-5.2–5.4 series, gpt-5.4-pro |
+
+    The default effort level is `medium`. Models that do not support reasoning (for example, legacy `gpt-4o`) ignore this setting entirely.
+
+    Reasoning summaries are set to `detailed` mode so you see a useful summary of the model's reasoning process in the thinking trace.
+
+    **How to get an API key**
+
+    Log in at [platform.openai.com](https://platform.openai.com), go to **API keys** under your account, and create a new secret key. Paste it into **Settings → AI Provider → OpenAI**.
+  </Tab>
+  <Tab title="Google">
+    Google powers the AI coaching chat and is the **first-priority provider for food photo estimation**, ahead of OpenAI and Anthropic. The default model is `gemini-3-flash-preview`.
+
+    **Available models**
+
+    Models are fetched dynamically from the Gemini API. Common options include:
+
+    - `gemini-3-flash-preview` — default, fast multimodal model
+    - `gemini-2.5-pro` — higher capability with strong reasoning
+
+    **Thinking support**
+
+    Gemini models that support thinking emit `thought` parts in the response stream. Gymnasia collects these into the `thinking` field and renders them as a collapsible section above the final answer.
+
+    The thinking configuration must be placed under `generationConfig.thinkingConfig` in the request body — placing it at the top level of the request causes the Gemini API to reject the request with `Unknown name "thinkingConfig": Cannot find field`.
+
+    **Food photo estimation priority**
+
+    When the AI food estimator runs, it uses Google as the first provider if a Google key is configured. This is because Gemini's multimodal capabilities are well-suited to visual food analysis. The fallback order is Google → OpenAI → Anthropic.
+
+    **How to get an API key**
+
+    Go to [aistudio.google.com](https://aistudio.google.com), click **Get API key**, and create a key linked to your Google project. Paste it into **Settings → AI Provider → Google**.
+  </Tab>
+</Tabs>
+
+## Provider comparison
+
+| Provider | Default model | Thinking / reasoning | Food estimator priority | Notes |
+|---|---|---|---|---|
+| Anthropic | `claude-3-5-sonnet-latest` | Extended thinking (1024-token budget) | 3rd | API version must be `2023-06-01` |
+| OpenAI | `gpt-5-mini` | Reasoning effort (`none` to `xhigh`) | 2nd | Effort levels vary by model family |
+| Google | `gemini-3-flash-preview` | Thinking parts in response stream | 1st | `thinkingConfig` must be under `generationConfig` |

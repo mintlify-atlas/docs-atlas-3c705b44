@@ -1,0 +1,95 @@
+---
+title: "AI coaching chat with real-time streaming responses"
+description: "Chat with an AI coach that streams replies, supports extended thinking, and reads your workout and diet context. Requires a configured BYOK provider key."
+keywords: ["AI chat", "coaching", "streaming", "BYOK", "Anthropic", "OpenAI", "Google", "thinking", "reasoning"]
+---
+
+The AI chat module connects you with a conversational fitness coach powered by your own API key. Conversations are organised into threads, responses stream token-by-token in real time, and models that support extended reasoning can show you their internal thinking process before delivering a final answer. The coach has optional access to your stored workout and diet data so it can give advice grounded in your actual history.
+
+<Note>
+  AI chat is fully disabled when no provider key is configured. All tracking features remain available without a key. To enable chat, follow the steps in [BYOK setup](/ai/byok-setup).
+</Note>
+
+## Chat threads and messages
+
+Each conversation is stored as a `ChatThread`. Within a thread, messages are `ChatMessage` records:
+
+```typescript
+type ChatThread = {
+  id: string;
+  title: string | null;  // auto-generated from first message
+};
+
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  thinking?: string | null;  // extended thinking / reasoning trace
+  is_streaming?: boolean;    // true while the response is still arriving
+  created_at: string;
+};
+```
+
+The `thinking` field is populated for models that expose their chain-of-thought before the final response. While a message is arriving, `is_streaming` is `true` and the UI renders the partial content incrementally.
+
+## Extended thinking and reasoning
+
+Some models surface their internal reasoning as a separate block before the final answer. Gymnasia captures this in the `thinking` field and renders it as a collapsible section above the assistant reply.
+
+- **Anthropic** — extended thinking uses a configurable token budget (`ANTHROPIC_THINKING_BUDGET = 1024`). Thinking blocks arrive as `AnthropicThinkingBlock` stream events and are collected alongside the text response.
+- **OpenAI** — reasoning summary is available on supported models and arrives as `OpenAIReasoningOutputItem` events in the response stream.
+
+When a model does not support thinking/reasoning, the `thinking` field is `null` and no thinking section is shown.
+
+## Provider capabilities
+
+<Tabs>
+  <Tab title="Anthropic">
+    **Default model:** `claude-3-5-sonnet-latest`
+
+    Anthropic models are accessed via the Messages API (`/v1/messages`) using API version `2023-06-01`. Streaming uses server-sent events.
+
+    **Extended thinking** is supported and enabled automatically when the model supports it. Thinking content arrives as `thinking` delta events in the stream and is displayed above the final response.
+
+    All Anthropic models available on your account are listed dynamically by fetching `/v1/models`. You can override the default model in Settings → Provider.
+  </Tab>
+  <Tab title="OpenAI">
+    **Default model:** `gpt-5-mini`
+
+    OpenAI models are accessed via the Responses API (`/v1/responses`). Streaming uses server-sent events.
+
+    **Reasoning effort** is configurable for models that support it (GPT-5 series and `o`-series). The effort level controls how much compute the model spends on internal reasoning before responding. Available levels depend on the model:
+
+    | Level | Label |
+    |---|---|
+    | `none` | Ninguno |
+    | `minimal` | Minimo |
+    | `low` | Bajo |
+    | `medium` | Medio |
+    | `high` | Alto |
+    | `xhigh` | Muy alto |
+
+    The default effort level is `medium`. Models that do not support reasoning (e.g. `gpt-4o`) ignore this setting.
+  </Tab>
+  <Tab title="Google">
+    **Default model:** `gemini-3-flash-preview`
+
+    Google models are accessed via the Gemini REST API. Streaming uses server-sent events.
+
+    **Thinking** is supported on models that expose `thought` parts in the response stream. Thought parts are collected into the `thinking` field and shown as a collapsible section.
+
+    Google is also the first-priority provider for the **AI photo food estimator** in the diet module, ahead of OpenAI and Anthropic.
+
+    All Gemini models available on your account are listed dynamically. You can override the default model in Settings → Provider.
+  </Tab>
+</Tabs>
+
+## Memory and workout/diet context
+
+The AI chat system prompt includes a snapshot of your recent workout and diet data drawn from local storage at the start of each conversation. This means you can ask questions like "how has my squat volume changed this month?" or "am I hitting my protein target?" and receive answers based on your actual logged data rather than generic advice.
+
+The memory context is refreshed when you start a new thread or when enough time has passed since the last system prompt was generated. You can review and manage what data the AI sees in Settings → Memory.
+
+## Managing threads
+
+Tap the threads icon in the chat header to view all past conversations. Threads are titled automatically from the first message. You can rename or delete any thread at any time — deleting a thread removes all its messages from local storage permanently.

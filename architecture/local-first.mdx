@@ -1,0 +1,80 @@
+---
+title: "Local-first storage, offline mode, and AsyncStorage"
+description: "All Gymnasia data lives in AsyncStorage on-device. Covers offline operation, wall-clock timer sync, session snapshots, and SecureStore for API keys."
+---
+
+Gymnasia is designed to work without any network connection. Every record the user creates — workouts, diet entries, measurements, and AI chat threads — is written to `AsyncStorage` on the device immediately and never synced to an external server. The app launches and operates fully offline; a network connection is only needed when calling AI provider APIs for the chat and food-estimator features.
+
+<Note>
+  There is no cloud sync or account system. All data lives only on this device. If you sign in to a different device, your data does not transfer.
+</Note>
+
+## Key storage areas
+
+| AsyncStorage key (prefix) | Contents |
+|---|---|
+| Workout templates | User-created routines: exercises, sets, series configuration |
+| Workout sessions | Active in-progress session state (exercise index, elapsed time, rest timer) |
+| Session template snapshot | A frozen copy of the template as it was when the session started |
+| Diet days | Meals and food items logged per calendar date |
+| Measurements | Body weight, circumferences, body fat %, and optional photo URI |
+| AI chat threads | Thread metadata and full message history per thread |
+| Diet settings | Macro targets, calorie goals, activity level, and user profile |
+| App preferences | Theme preferences, notification settings, and other user options |
+
+All reads and writes go through `AsyncStorage` helpers in `App.tsx`. There is no SQLite database, no ORM, and no migration layer — data is stored as JSON strings and parsed at load time.
+
+## Wall-clock timer sync
+
+The active workout session includes a running elapsed-time counter. A naive `setInterval` that increments a counter by one each second will drift or stop entirely when the app moves to the background or the screen locks, because JavaScript timers are throttled or paused in the background on both iOS and Android.
+
+Gymnasia solves this with a wall-clock sync pattern:
+
+1. Each timer tick stores `clock_last_tick_ms` — the real `Date.now()` timestamp of that tick — alongside `elapsed_seconds`.
+2. When the app transitions back to the foreground (`AppState` change to `"active"`), `syncWorkoutSessionClock()` in `App.tsx` computes the actual elapsed delta from the wall clock rather than counting missed ticks.
+3. The same reconciliation runs on every tick so short-term drift is also corrected.
+
+```typescript
+// Simplified illustration of the wall-clock sync approach
+function syncWorkoutSessionClock(session: WorkoutSession, nowMs: number): WorkoutSession {
+  if (session.status !== "running") return session;
+  const delta = Math.floor((nowMs - session.clock_last_tick_ms) / 1000);
+  return {
+    ...session,
+    elapsed_seconds: session.elapsed_seconds + delta,
+    clock_last_tick_ms: nowMs,
+  };
+}
+```
+
+The `AppState` listener calls this function on every `"active"` transition, ensuring the timer is always accurate after the device wakes up.
+
+## Session template snapshots
+
+When a workout session starts, the app saves a frozen copy of the current template state to AsyncStorage under `SESSION_TEMPLATE_SNAPSHOT_KEY`. This snapshot is used at session completion to detect whether the user modified the template mid-session (for example, added or removed exercises).
+
+This is necessary because a `useRef` holding the "template as it was at session start" is reset to its initial value if the app process is killed and relaunched. Without persisting to AsyncStorage, the comparison between the original and current template would silently fail after a restart, and the completion modal would not be able to offer a "revert template" option.
+
+The snapshot is written on session start, read on session end, and deleted once the session is finished or cancelled.
+
+## SecureStore for API keys
+
+AI provider API keys are stored using `expo-secure-store`, which writes to the OS keychain (Keychain on iOS, Keystore on Android). This provides hardware-backed encryption at rest, which is stronger than AsyncStorage's plain file storage.
+
+```typescript
+// Key name follows the constant SECURE_STORE_API_KEY_PREFIX
+const SECURE_STORE_API_KEY_PREFIX = "gymnasia.mobile.v3.provider.api_key";
+const key = `${SECURE_STORE_API_KEY_PREFIX}.${provider}`;
+
+// Writing a key
+await SecureStore.setItemAsync(key, apiKey);
+
+// Reading a key
+const apiKey = await SecureStore.getItemAsync(key);
+```
+
+`SecureStore` is not available in a web browser with the same guarantees as on native. During browser-based development, key storage falls back to a less secure path — this is expected and only affects the development workflow.
+
+<Warning>
+  Uninstalling the app permanently deletes all AsyncStorage and SecureStore data. There is no way to recover workout history, diet logs, measurements, or AI chat threads after uninstall. Users should be informed of this before they remove the app.
+</Warning>

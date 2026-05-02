@@ -1,0 +1,91 @@
+---
+title: "Preview Gymnasia in a desktop browser for UI testing"
+description: "Install react-native-web, start the Expo web dev server, and run the Anthropic CORS proxy so you can test the full app UI in a desktop browser."
+---
+
+Gymnasia's mobile app can be previewed in a desktop browser using `react-native-web` and the Expo web target. This is useful for iterating quickly on UI changes without needing a physical device or simulator. One extra step is required for Anthropic-based AI features: browsers block direct calls to the Anthropic API due to CORS restrictions, so a lightweight local proxy must be running alongside the dev server.
+
+## Install web dependencies
+
+The web target requires three additional packages that are not installed by default. Use the Expo-aware installer to ensure version compatibility with SDK 54:
+
+```bash
+npm --workspace apps/mobile exec expo install react-dom react-native-web @expo/metro-runtime
+```
+
+These packages are already listed in `apps/mobile/package.json`, so this command is only needed if they are missing or after a clean install.
+
+## Start the web dev server
+
+```bash
+npm --workspace apps/mobile run web
+```
+
+This starts Expo's Metro bundler targeting the web platform and opens the app in your default browser. Hot reload works the same as on native.
+
+## Run the Anthropic CORS proxy
+
+Browser security policy blocks direct `fetch` calls to `https://api.anthropic.com`. A FastAPI proxy at `apps/anthropic_proxy/cors-proxy.py` forwards those requests server-side and adds the required CORS headers. The file `apps/mobile/cors-proxy.py` is a symlink to that same script.
+
+<Note>
+OpenAI and Google providers make their API calls in a way that works directly from the browser. The CORS proxy is **only needed for Anthropic**. If you are testing with an OpenAI or Google API key, you can skip this section.
+</Note>
+
+### First-time virtualenv setup
+
+If the virtualenv does not exist yet, create and populate it once:
+
+```bash
+cd apps/anthropic_proxy && uv venv .venv && .venv/bin/pip install fastapi uvicorn
+```
+
+### Start the proxy
+
+From the repo root:
+
+```bash
+apps/anthropic_proxy/.venv/bin/python apps/mobile/cors-proxy.py
+```
+
+The proxy listens on `http://127.0.0.1:8000`, which is the default value of `EXPO_PUBLIC_API_BASE_URL`. Verify it is running:
+
+```bash
+curl -sS http://127.0.0.1:8000/health
+```
+
+The proxy handles the following Anthropic endpoints with SSE streaming support:
+
+- `/chat/providers/anthropic/verify`
+- `/chat/providers/anthropic/messages`
+- `/chat/providers/anthropic/models`
+
+## Browser setup flow
+
+<Steps>
+  <Step title="Install web packages">
+    ```bash
+    npm --workspace apps/mobile exec expo install react-dom react-native-web @expo/metro-runtime
+    ```
+  </Step>
+  <Step title="Set up the virtualenv (first time only)">
+    ```bash
+    cd apps/anthropic_proxy && uv venv .venv && .venv/bin/pip install fastapi uvicorn
+    ```
+  </Step>
+  <Step title="Start the CORS proxy (Anthropic only)">
+    ```bash
+    apps/anthropic_proxy/.venv/bin/python apps/mobile/cors-proxy.py
+    ```
+    Confirm with `curl -sS http://127.0.0.1:8000/health`.
+  </Step>
+  <Step title="Start the web dev server">
+    ```bash
+    npm --workspace apps/mobile run web
+    ```
+    The app opens in your browser at `http://localhost:8081` (or the next available port).
+  </Step>
+</Steps>
+
+<Note>
+`expo-secure-store` behaves differently in the browser than on native. Secrets stored with `SecureStore` on device are backed by the platform keychain; in the browser they fall back to `localStorage`, which provides no encryption guarantees. Do not rely on `SecureStore` behavior in the browser for security-sensitive testing.
+</Note>

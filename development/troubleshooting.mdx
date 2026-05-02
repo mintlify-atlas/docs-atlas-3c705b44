@@ -1,0 +1,100 @@
+---
+title: "Fix common Expo, Metro, and tunnel development issues"
+description: "Fixes for recurring Gymnasia dev gotchas: tunnel failures, Metro 500 errors, SDK mismatches, manual ngrok fallback, and npm audit warnings."
+---
+
+This page documents non-obvious issues that can recur in the Gymnasia development environment even when the code is correct. Each section below describes what triggers the problem, what you will observe, and the exact commands to fix it. These are drawn directly from the project's solved-problems log in `CLAUDE.md`.
+
+<AccordionGroup>
+  <Accordion title="Expo Go shows 'Failed to download remote update'">
+    **Cause:** Metro started in LAN mode instead of tunnel mode, so the `exp://` URL points to a local IP address that your phone cannot reach.
+
+    **Symptoms:** Expo Go displays "Failed to download remote update" immediately after scanning the QR code, or hangs indefinitely on the splash screen.
+
+    **Fix:**
+
+    1. Check the Metro terminal. You must see **both** of these lines:
+       ```
+       Tunnel connected.
+       Tunnel ready.
+       ```
+    2. Confirm the QR URL contains `.exp.direct`, not `192.168.x.x:8081`.
+    3. If the URL shows a local IP, stop Metro and restart with the correct command:
+       ```bash
+       npm --workspace apps/mobile run start -- --tunnel --clear
+       ```
+    4. On Android, if the error persists after the tunnel is confirmed: go to **Settings → Apps → Expo Go → Clear data**, or reinstall Expo Go.
+    5. Re-scan the QR code while Metro is actively running.
+  </Accordion>
+
+  <Accordion title="Metro returns HTTP 500 after an SDK upgrade">
+    **Cause:** After upgrading the Expo SDK, `babel-preset-expo` may be missing or on an incompatible version, causing Metro to fail when bundling.
+
+    **Symptoms:** Expo Go shows a red error screen with an HTTP 500 status, or the bundle request fails immediately.
+
+    **Fix:**
+
+    ```bash
+    npm --workspace apps/mobile exec expo install babel-preset-expo
+    ```
+
+    After installing, restart Metro with `--clear`. To verify the bundle compiles without serving it:
+
+    ```bash
+    cd apps/mobile && npx expo export --platform android --dev
+    ```
+  </Accordion>
+
+  <Accordion title="Expo Go shows SDK incompatibility">
+    **Cause:** The version of Expo Go installed on the device targets a different SDK than the project.
+
+    **Symptoms:** A modal in Expo Go warns that the app requires a different SDK version and refuses to load.
+
+    **Fix:**
+
+    Confirm the project is pinned to SDK 54:
+
+    ```bash
+    cd apps/mobile && npx expo config --type public
+    ```
+
+    Look for `"sdkVersion": "54.0.0"` in the output. If it is missing or different, check `apps/mobile/package.json` and ensure `"expo": "~54.0.0"` is present in `dependencies`. Then update the Expo Go app on your device to the SDK 54-compatible release.
+  </Accordion>
+
+  <Accordion title="expo --tunnel fails with 'remote gone away'">
+    **Cause:** `expo start --tunnel` uses the `@expo/ngrok` package internally. On some systems its managed ngrok process crashes with `remote gone away` even though a system-installed `ngrok` binary works fine.
+
+    **Symptoms:** Metro starts, prints the tunnel URL briefly, then exits or shows `remote gone away` in the output. Running `ngrok diagnose` on its own passes.
+
+    **Fix:** Bypass the built-in tunnel by running ngrok and Metro separately.
+
+    1. Start ngrok manually, adding the header that prevents the free-tier interstitial page:
+       ```bash
+       ngrok http 8081 --request-header-add "ngrok-skip-browser-warning: true"
+       ```
+    2. Get the public HTTPS URL from the ngrok inspector:
+       ```bash
+       curl -s http://127.0.0.1:4040/api/tunnels | python3 -m json.tool
+       ```
+       Copy the `public_url` value (e.g. `https://abc123.ngrok-free.app`).
+    3. Start Metro without the built-in tunnel, but with `EXPO_PACKAGER_PROXY_URL` set so Expo Go fetches the bundle from ngrok rather than `localhost`:
+       ```bash
+       EXPO_PACKAGER_PROXY_URL=<ngrok-url> npm --workspace apps/mobile run start -- --clear
+       ```
+    4. In Expo Go, connect using `exp://<ngrok-host>` — the hostname only, without a port number (e.g. `exp://abc123.ngrok-free.app`).
+
+    **Why `EXPO_PACKAGER_PROXY_URL` is required:** without it, Metro instructs Expo Go to fetch the bundle from `localhost:8081`. Expo Go appends `:8081` to the ngrok hostname, which makes the request fail with "Packager is not running".
+
+    **Why `ngrok-skip-browser-warning` is required:** the ngrok free plan shows an HTML interstitial page for unknown user-agents. Expo Go cannot parse that page and hangs indefinitely on the splash screen.
+  </Accordion>
+
+  <Accordion title="npm audit warnings after install">
+    **Cause:** Expo and React Native transitive dependencies (`fast-xml-parser`, `minimatch`, `tar`, `send`) contain known vulnerabilities that are reported by `npm audit`.
+
+    **Symptoms:** `npm install` completes successfully but prints approximately 34 vulnerability warnings.
+
+    **Do not run** `npm audit fix --force`. It fails with `EOVERRIDE` because `package.json` contains a pinned `react-native` override, and a forced fix will break the dependency tree.
+
+    **Resolution:** These warnings are a known state of the current dependency stack. Keep the existing versions and plan a dedicated Expo/React Native major upgrade branch to address them. Do not attempt to patch individual transitive dependencies.
+  </Accordion>
+</AccordionGroup>

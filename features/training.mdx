@@ -1,0 +1,126 @@
+---
+title: "Workout tracking: templates, exercises, and live sessions"
+description: "Build reusable workout templates, run live sessions with a rest timer, and optionally sync in-session edits back to the original template when you finish."
+keywords: ["workout", "training", "templates", "series", "live session", "rest timer", "exercise"]
+---
+
+The training module lets you design fully parameterised workout templates, execute them as live sessions, and build a permanent history of every session you finish. Templates are reusable blueprints; each session is an independent snapshot, so your historical data is never overwritten when you update a template.
+
+## Three-level hierarchy
+
+Training data is structured across three levels:
+
+**Workout Template → Exercise → Series**
+
+- A **Workout Template** groups one or more exercises under a named routine. Each template has a category (`strength`, `hypertrophy`, `cardio`, or `flexibility`), an optional icon, and an estimated duration.
+- An **Exercise** belongs to a template and holds a list of series. It can reference an exercise from the built-in repository (with a reference image and muscle group tag) or be created as a custom free-text entry.
+- A **Series** is a single set prescription attached to an exercise. It holds reps, weight, rest time, and a series type that determines how the set is performed.
+
+## Series types
+
+Every series carries a `type` field drawn from the `SeriesType` union defined in the app. Each type changes how reps and load are prescribed or recorded.
+
+<AccordionGroup>
+  <Accordion title="Normal">
+    A standard straight set. You prescribe a rep count (fixed or a min–max range) and a load in kg. This is the default type when no other modifier applies.
+  </Accordion>
+  <Accordion title="Warmup">
+    Identical in structure to a normal set but marked as preparatory. Warmup sets are tracked separately so they do not skew volume statistics.
+  </Accordion>
+  <Accordion title="Failure">
+    Train until muscular failure. No fixed rep target is prescribed; you record the actual reps achieved at the end of the set.
+  </Accordion>
+  <Accordion title="AMRAP">
+    As Many Reps As Possible. Like failure, you record the actual count post-set. Typically paired with a specific load prescription.
+  </Accordion>
+  <Accordion title="Partial">
+    Shortened range-of-motion reps used to extend a set or isolate a portion of the movement. Rep count and load are prescribed normally.
+  </Accordion>
+  <Accordion title="Negative">
+    Eccentric-emphasis reps where the lowering phase is deliberately slowed. Rep count and load are prescribed normally.
+  </Accordion>
+  <Accordion title="Forced">
+    Reps performed with external assistance past the point of unassisted failure. Requires a training partner.
+  </Accordion>
+  <Accordion title="Tempo">
+    Prescribes a three-phase cadence: contraction (`tempo_contraction`), pause at peak (`tempo_pause`), and relaxation (`tempo_relaxation`), all stored as seconds. Useful for time-under-tension work.
+  </Accordion>
+  <Accordion title="Isometric">
+    A static hold at a fixed joint angle. Duration in seconds replaces the rep count field.
+  </Accordion>
+  <Accordion title="Dropset (compound)">
+    A compound series. After the main set, load is immediately reduced and additional sub-series are performed without rest. Each sub-series carries its own reps and weight values stored in the `sub_series` array.
+  </Accordion>
+  <Accordion title="Rest-pause (compound)">
+    A compound series. The main set is followed by brief intra-set rest intervals and then additional sub-series. Sub-series reps and weights are stored in the `sub_series` array.
+  </Accordion>
+  <Accordion title="Myoreps (compound)">
+    A compound series. An activation set is followed by multiple short mini-sets with minimal rest. Each mini-set is a sub-series entry.
+  </Accordion>
+  <Accordion title="Cluster (compound)">
+    A compound series. Heavy singles or small clusters are performed with brief intra-set pauses. Each cluster is a sub-series entry with its own reps and weight.
+  </Accordion>
+  <Accordion title="Superset (compound)">
+    A compound series that pairs two or more exercises back-to-back. Each exercise within the superset is a sub-series entry and can reference a different exercise via `exercise_id` and `exercise_name`.
+  </Accordion>
+</AccordionGroup>
+
+### Compound series
+
+The types `dropset`, `restpause`, `myoreps`, `cluster`, and `superset` are compound series (`COMPOUND_SERIES_TYPES` in the app). Unlike simple series, they contain a `sub_series` array. Each `SubSeries` entry has the same fields as a normal series — `id`, `reps`, `weight_kg`, `rest_seconds` — plus optional `exercise_name` and `exercise_id` for supersets.
+
+```typescript
+type SubSeries = {
+  id: string;
+  reps: string;
+  weight_kg: string;
+  rest_seconds: string;
+  exercise_name?: string;  // used in supersets
+  exercise_id?: string;    // used in supersets
+};
+```
+
+## Live session workflow
+
+Starting a session creates an independent snapshot of the template at that point in time. Progress through exercises and series, and the session auto-saves state so it survives app restarts.
+
+<Steps>
+  <Step title="Start session">
+    Tap the play button on any workout template. The app creates a `WorkoutSession` record that stores your current position (`current_exercise_index`, `current_series_index`) and a wall-clock start time to keep the elapsed timer accurate even when the app is backgrounded.
+  </Step>
+  <Step title="Track sets">
+    For each series, enter the actual reps and weight you completed. Values are pre-filled from the last session in which you performed the same exercise at the same series position (value inheritance — see note below).
+  </Step>
+  <Step title="Rest timer">
+    After marking a set complete, the rest timer starts automatically using the `rest_seconds` value prescribed for that series. A notification fires when rest is over. You can skip rest at any time.
+  </Step>
+  <Step title="Finish session">
+    Tap finish to close the session. The app calculates a `WorkoutSessionSummary` with total volume (kg), total reps, estimated calories, and elapsed time, then displays a completion screen.
+  </Step>
+  <Step title="Apply changes to template (optional)">
+    If you edited any series values during the session, the completion screen offers to apply those changes back to the template. This is an all-or-nothing operation — all session changes replace the corresponding template values, or none do. The original session record is never modified.
+  </Step>
+</Steps>
+
+<Note>
+  When you start a session, each series field is pre-filled with the value recorded in the most recent previous session for that exercise at the same series position. If no previous session exists, the template's prescribed value is used. This inheritance means you never have to re-enter a working weight from scratch.
+</Note>
+
+## Session history
+
+Every finished session is stored as a `WorkoutSessionSummary` entry. The history view lets you filter by category and time period (`3m`, `6m`, `12m`, `all`) and chart volume, reps, or duration over time.
+
+```typescript
+type WorkoutSessionSummary = {
+  id: string;
+  template_id: string;
+  template_name: string;
+  finished_at: string;
+  elapsed_seconds: number;
+  completed_series_count: number;
+  total_series_count: number;
+  estimated_calories: number;
+  total_volume_kg: number;
+  total_reps: number;
+};
+```

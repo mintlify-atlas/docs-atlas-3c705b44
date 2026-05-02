@@ -1,0 +1,79 @@
+---
+title: "Diet tracking with structured meals and macro logging"
+description: "Log daily meals across five categories, track calories and macros per food item, and optionally estimate nutrition from photos using a BYOK AI provider."
+keywords: ["diet", "nutrition", "macros", "calories", "meal tracking", "food log", "AI photo estimation"]
+---
+
+The diet module gives you a structured daily food log built around meals and individual food items. Each day is divided into up to five meal slots, and every item you add carries a full macronutrient breakdown. Macro targets can be set as fixed calorie splits or calculated automatically from your body weight, and an optional AI photo estimator can extract nutritional data from a picture of your plate.
+
+## Three-level hierarchy
+
+Diet data follows a three-level structure:
+
+**Diet Day → Meal → Diet Item**
+
+- A **Diet Day** is keyed by calendar date (`day_date`). There is exactly one diet day record per date.
+- A **Meal** belongs to a diet day. Meals are ordered by position and each belongs to one of five standard categories (see below).
+- A **Diet Item** belongs to a meal. It stores the food name, portion in grams, and the four tracked macros.
+
+## Meal categories
+
+Gymnasia uses five fixed meal categories that map to common Spanish meal names:
+
+| Category | Meaning |
+|---|---|
+| `Desayuno` | Breakfast |
+| `Almuerzo` | Mid-morning snack |
+| `Comida` | Lunch |
+| `Merienda` | Afternoon snack |
+| `Cena` | Dinner |
+
+You can add as many items as you like within each meal. Meal order is preserved by position so your log always appears in chronological order.
+
+## Diet item fields
+
+Each `DietItem` stores the following fields:
+
+```typescript
+type DietItem = {
+  id: string;
+  title: string;          // food name
+  grams: number;          // portion size
+  calories_kcal: number;  // total calories for this portion
+  protein_g: number;      // protein in grams
+  carbs_g: number;        // carbohydrates in grams
+  fat_g: number;          // fat in grams
+  image_uri?: string | null; // optional food image
+};
+```
+
+The four macro fields (`calories_kcal`, `protein_g`, `carbs_g`, `fat_g`) represent the values for the exact gram amount you entered — not per 100 g. When you search the food repository and select an item, these values are calculated automatically for your specified portion.
+
+## Macro calculation modes
+
+Gymnasia supports two ways to set your daily macro targets. You choose between them in Diet Settings.
+
+<Columns cols={2}>
+  <Card title="Manual calories" icon="sliders">
+    Set a fixed daily calorie target and define the percentage split between protein, carbohydrates, and fat. Best when you already know your calorie goal and prefer to control the ratio directly.
+  </Card>
+  <Card title="Protein by weight" icon="scale">
+    Enter your body weight and Gymnasia calculates protein, carbs, and fat targets in grams per kg of bodyweight. Best for athletes whose protein target scales with lean mass.
+  </Card>
+</Columns>
+
+The active mode is stored in `DietSettings.macro_mode` as either `"manual_calories"` or `"protein_by_weight"`. Both modes also accept goal (`bulk`, `cut`, `maintain`), activity level, sex, height, and date of birth to refine the daily calorie recommendation.
+
+## AI photo estimation
+
+When you have a BYOK provider key configured, the diet module unlocks a photo estimator. You can take or upload up to six images of a meal — a plated dish, a nutrition label, or a restaurant menu — and the AI returns estimated nutritional values that are pre-filled into the item form for you to review and confirm before saving.
+
+The estimator uses a priority order of `google → openai → anthropic` when more than one key is configured. Items created via photo estimation are flagged with `created_by_ai` so you can identify them in your log and correct them if needed.
+
+<Note>
+  AI photo estimation requires at least one BYOK provider key. Without a configured key the camera button in the diet log is disabled. See [BYOK setup](/ai/byok-setup) to add your first key.
+</Note>
+
+## Browsing food history
+
+The daily diet view always starts on today's date. You can navigate backwards and forwards by day to review or edit past logs. Each day shows a macro summary bar at the top so you can see progress toward your daily targets at a glance. A `DietDay` record with empty meals is valid — the day exists in your history but contributes zero to macros.

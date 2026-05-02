@@ -1,0 +1,63 @@
+---
+title: "Add your own AI provider API key with BYOK in Gymnasia"
+description: "Add an Anthropic, OpenAI, or Google API key to Gymnasia to unlock AI coaching chat and photo-based food estimation — your key stays on your device."
+keywords: ["BYOK", "API key", "Anthropic", "OpenAI", "Google", "setup", "keychain", "secure store"]
+---
+
+Gymnasia uses a **Bring Your Own Key (BYOK)** model for all AI features. Instead of routing requests through a central server, the app calls AI provider APIs directly from your device using a key you provide. Your key is encrypted and stored in the device keychain via `expo-secure-store` — it never leaves your phone except to go directly to the AI provider you chose. This design means Gymnasia has no visibility into your conversations, your food photos, or your queries.
+
+<Note>
+  Core tracking features — workouts, diet logging, measurements, and progress charts — all work without any API key. You only need a key if you want the AI coaching chat or the AI photo food estimator.
+</Note>
+
+## What a key unlocks
+
+Once you save a valid key for any provider, two features become active:
+
+- **AI coaching chat** — A conversational assistant with access to your workout and diet history that can answer training and nutrition questions in real time.
+- **AI photo food estimator** — Take a photo of a meal in the diet module and the AI will estimate calories, protein, carbohydrates, and fat.
+
+## Setting up your key
+
+<Steps>
+  <Step title="Open Settings">
+    From any screen, tap the **Settings** icon in the navigation bar to open the app settings.
+  </Step>
+  <Step title="Tap AI Provider">
+    Scroll to the **AI Provider** section and tap it to open the provider management screen.
+  </Step>
+  <Step title="Select a provider">
+    Tap the provider you want to configure: **Anthropic**, **OpenAI**, or **Google**. See [Supported AI providers](/ai/providers) for a comparison of each option.
+  </Step>
+  <Step title="Enter your API key">
+    Paste your API key into the key field. The key is masked after entry and only a partial fingerprint is shown on the confirmation screen.
+  </Step>
+  <Step title="Verify the connection">
+    Tap **Verify** to send a lightweight test request to the provider. A green status indicator confirms the key is valid and the selected model is reachable.
+  </Step>
+  <Step title="Save">
+    Tap **Save** to write the key to the encrypted device keychain. AI features are enabled immediately.
+  </Step>
+</Steps>
+
+<Warning>
+  Your API key is sent directly from your device to the AI provider (Anthropic, OpenAI, or Google). It is not transmitted to any Gymnasia server at any point.
+</Warning>
+
+## How the key is stored
+
+Gymnasia stores each provider key under a namespaced entry in the device secure store:
+
+```text
+gymnasia.mobile.v3.provider.api_key.<provider>
+```
+
+On iOS this maps to the system Keychain. On Android it uses the Android Keystore-backed `EncryptedSharedPreferences`. The key is never written to `AsyncStorage`, app logs, or any network request other than the direct call to the provider API.
+
+## Rotating or removing a key
+
+**To rotate a key** — open **Settings → AI Provider**, select the provider, paste the new key, and tap **Verify** then **Save**. The old key is overwritten in the keychain immediately.
+
+**To remove a key** — open **Settings → AI Provider**, select the provider, and tap **Remove**. This deletes the keychain entry. AI features for that provider are disabled until a new key is added.
+
+You can have keys configured for more than one provider at the same time. The active provider for chat and the active provider for food estimation are set separately in Settings and can be different.

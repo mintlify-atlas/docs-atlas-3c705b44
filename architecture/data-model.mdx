@@ -1,0 +1,152 @@
+---
+title: "Gymnasia data model: core TypeScript types reference"
+description: "TypeScript types used throughout Gymnasia for workout templates, live sessions, diet tracking, body measurements, AI chat threads, and providers."
+---
+
+All data in Gymnasia is modelled as TypeScript types defined at the top of `apps/mobile/App.tsx`. There is no schema migration layer or ORM — these types are serialised as JSON into AsyncStorage and deserialised back on load. Understanding these types is the starting point for any feature work on the mobile app.
+
+## Workout types
+
+A `WorkoutTemplate` is a reusable routine the user creates in the Training tab. Each exercise inside the template carries a `series` array that describes individual sets with weight, reps, rest, and optional advanced set types (drop sets, supersets, etc.).
+
+```typescript
+type ExerciseSeries = {
+  id: string;
+  type?: SeriesType;           // "normal" | "warmup" | "dropset" | "superset" | …
+  reps: string;
+  weight_kg: string;
+  rest_seconds: string;
+  tempo_contraction?: string;
+  tempo_pause?: string;
+  tempo_relaxation?: string;
+  sub_series?: SubSeries[];    // used for compound types like dropset / superset
+};
+
+type WorkoutTemplate = {
+  id: string;
+  name: string;
+  category?: TrainingCategory;
+  icon?: RoutineIconName;
+  duration_minutes?: string;
+  exercises: Array<{
+    id: string;
+    name?: string;
+    image_uri?: string | null;
+    sets: number[];
+    series?: ExerciseSeries[];
+    muscle?: string;
+    load_kg?: number | null;
+    rest_seconds?: number | null;
+  }>;
+};
+```
+
+A `WorkoutSession` represents a workout that is currently in progress. It tracks position within the template, elapsed time, and rest-timer state. Only one session can be active at a time.
+
+```typescript
+type WorkoutSession = {
+  id: string;
+  template_id: string;
+  template_name: string;
+  category: TrainingCategory;
+  started_at: string;                   // ISO 8601 timestamp
+  current_exercise_index: number;
+  current_series_index: number;
+  completed_series_keys: string[];
+  completed_series_count: number;
+  total_series_count: number;
+  elapsed_seconds: number;
+  is_resting: boolean;
+  rest_seconds_left: number;
+  rest_seconds_total: number;
+  status: "running" | "paused";
+};
+```
+
+## Diet types
+
+A `DietDay` groups all meals for a single calendar date. Each `DietMeal` (breakfast, lunch, etc.) contains an ordered list of `DietItem` records with full macro breakdown.
+
+```typescript
+type DietItem = {
+  id: string;
+  title: string;
+  grams: number;
+  calories_kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  image_uri?: string | null;
+};
+
+type DietMeal = {
+  id: string;
+  title: string;       // e.g. "Desayuno", "Comida", "Cena"
+  items: DietItem[];
+};
+
+type DietDay = {
+  day_date: string;    // "YYYY-MM-DD"
+  meals: DietMeal[];
+};
+```
+
+## Measurement type
+
+A `Measurement` is a single body-composition snapshot. All circumference and weight fields are optional so users can record partial check-ins.
+
+```typescript
+type Measurement = {
+  id: string;
+  measured_at: string;          // ISO 8601 timestamp
+  weight_kg: number | null;
+  body_fat_pct: number | null;
+  photo_uri: string | null;
+  neck_cm: number | null;
+  chest_cm: number | null;
+  waist_cm: number | null;
+  hips_cm: number | null;
+  biceps_cm: number | null;
+  quadriceps_cm: number | null;
+  calf_cm: number | null;
+  height_cm: number | null;
+};
+```
+
+## AI chat types
+
+A `ChatThread` is a named conversation container. `ChatMessage` records the full history for a thread, including optional `thinking` content emitted by reasoning models (Anthropic extended thinking, OpenAI reasoning, Google thinking).
+
+```typescript
+type ChatThread = {
+  id: string;
+  title: string | null;
+};
+
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  thinking?: string | null;     // reasoning/thinking output from the model
+  is_streaming?: boolean;       // true while a response is being streamed
+  created_at: string;           // ISO 8601 timestamp
+};
+```
+
+## AI provider configuration
+
+`Provider` is the union of the three supported AI backends. `AIKey` is the record stored in `expo-secure-store` for each active provider, including the selected model and optional reasoning effort setting.
+
+```typescript
+type Provider = "anthropic" | "openai" | "google";
+
+type AIKey = {
+  provider: Provider;
+  is_active: boolean;
+  api_key: string;
+  model: string;
+  reasoning_effort?: OpenAIReasoningEffort | null;  // OpenAI only
+};
+```
+
+Keys for multiple providers can be stored simultaneously. The `is_active` flag marks whether a key is configured and ready. The active provider for chat and the active provider for food estimation are tracked separately in `LocalStore` via `chatProvider` and `foodAIProvider`.

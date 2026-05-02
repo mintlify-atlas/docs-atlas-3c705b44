@@ -1,0 +1,64 @@
+---
+title: "Contribution guidelines: commits, TypeScript, and PRs"
+description: "Conventional Commits format, TypeScript strict-mode rules, naming conventions, and the PR description checklist required before opening a pull request."
+---
+
+Gymnasia follows a lightweight contribution workflow built around Conventional Commits, strict TypeScript, and a short pre-PR checklist. Because there are no automated test suites yet, the type-check command is the primary quality gate. Keeping commits small and well-scoped makes it easier to trace regressions and review changes quickly.
+
+## Commit message format
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/) with a required scope:
+
+| Type | Example |
+|---|---|
+| New feature | `feat(mobile): add rest-timer notification` |
+| Bug fix | `fix(mobile): pin Metro module resolution for monorepo` |
+| Maintenance | `chore(deps): upgrade expo to 54.0.5` |
+| Documentation | `docs: update tunnel runbook in CLAUDE.md` |
+
+Keep the subject line imperative, present-tense, and under 72 characters. Do not end it with a period.
+
+## TypeScript style rules
+
+The project uses TypeScript in `strict` mode. Follow the style of existing files:
+
+- **Indentation:** 2 spaces (no tabs)
+- **Semicolons:** required at the end of every statement
+- **Quotes:** double quotes for strings
+- **Trailing commas:** follow the surrounding file
+
+<Note>
+There is no ESLint or Prettier configuration committed to the repository yet. Do not add one without prior discussion. Instead, keep your diffs visually consistent with the code immediately surrounding your changes.
+</Note>
+
+## Naming conventions
+
+| Kind | Convention | Example |
+|---|---|---|
+| React components | PascalCase | `WorkoutCard`, `ExerciseList` |
+| TypeScript types and interfaces | PascalCase | `ExerciseDefinition`, `FoodItem` |
+| Functions and variables | camelCase | `fetchExerciseData`, `currentSet` |
+| File names | kebab-case | `exercise-card.tsx`, `theme.ts` |
+
+## Pull request requirements
+
+Every PR description must include:
+
+1. **Summary** — what changed and why
+2. **Impacted paths** — list of files or directories modified
+3. **Commands executed** — the exact commands run to validate the change
+4. **Screenshots** — required for any UI change, showing before and after
+
+## Minimum validation before opening a PR
+
+Run the TypeScript type-check and confirm it exits cleanly:
+
+```bash
+npm --workspace apps/mobile exec tsc --noEmit
+```
+
+No output means no errors. If you added non-trivial logic, include explicit manual verification steps in the PR description so reviewers can reproduce your testing.
+
+## After merging
+
+Once a PR is merged, commit and push any follow-up housekeeping (updated `CLAUDE.md` / `AGENTS.md`, `README.md`) before closing the task. The two agent instruction files are kept in sync — they are symlinked, so editing one updates the other.

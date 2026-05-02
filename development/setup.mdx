@@ -1,0 +1,79 @@
+---
+title: "Set up the Gymnasia development environment locally"
+description: "Clone the repo, install Node.js LTS and npm dependencies, and verify your environment with the TypeScript type-check command before running the app."
+---
+
+Gymnasia is a monorepo with a single Expo React Native application in `apps/mobile`. The repository uses npm workspaces to manage dependencies, and all commands are run from the repo root unless otherwise noted. This guide walks you through cloning the project, installing dependencies, and verifying your setup with a TypeScript type-check.
+
+## Prerequisites
+
+Before you begin, make sure the following are available on your machine:
+
+- **Node.js (LTS)** — any current LTS release (18 or 20 recommended)
+- **npm** — bundled with Node.js; used for all package and workspace commands
+- **Expo CLI** — installed globally or invoked via `npx`; targets **SDK 54**
+- **Expo Go** — installed on your physical iOS or Android device (must be the SDK 54-compatible version)
+
+<Note>
+The root `package.json` includes a `packageManager: "yarn@1.22.22"` field left over from an earlier toolchain. Ignore it — **all commands in this project use npm**. Do not use yarn.
+</Note>
+
+## Clone and install
+
+```bash
+git clone https://github.com/maximofn/gymnasia.git
+cd gymnasia
+npm install
+```
+
+Running `npm install` from the repo root installs dependencies for every workspace defined under `apps/*`. Because `apps/mobile` is currently the only workspace, this is equivalent to installing its dependencies directly.
+
+## Workspace structure
+
+The monorepo has one application workspace and two data repositories alongside it:
+
+| Path | Purpose |
+|---|---|
+| `apps/mobile` | Expo React Native app — the only deployable surface |
+| `apps/anthropic_proxy` | Lightweight CORS proxy (browser testing only) |
+| `ejercicios/` | Exercise definitions: JSON files and generated images |
+| `alimentos/` | Nutritional data: JSON files and generated images |
+
+There is no backend, web frontend, or database. The app is fully local-first.
+
+## Type-check the mobile app
+
+```bash
+npm --workspace apps/mobile exec tsc --noEmit
+```
+
+A clean run with no output means the TypeScript compiler found no errors. This is the minimum validation required before opening a pull request.
+
+## Setup flow
+
+<Steps>
+  <Step title="Install Node.js LTS">
+    Download and install the current LTS release from [nodejs.org](https://nodejs.org). Verify with `node -v` and `npm -v`.
+  </Step>
+  <Step title="Install Expo Go on your device">
+    Install the **Expo Go** app from the App Store or Google Play. Make sure it is the version that targets Expo SDK 54.
+  </Step>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/maximofn/gymnasia.git
+    cd gymnasia
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+    npm will hoist shared packages and symlink the `apps/mobile` workspace automatically.
+  </Step>
+  <Step title="Verify with type-check">
+    ```bash
+    npm --workspace apps/mobile exec tsc --noEmit
+    ```
+    No output means the environment is set up correctly and you are ready to run the app.
+  </Step>
+</Steps>

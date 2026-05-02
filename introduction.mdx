@@ -1,0 +1,61 @@
+---
+title: "Gymnasia: offline-first mobile fitness tracking app"
+description: "Gymnasia is a local-first Expo React Native app for tracking workouts, diet, body measurements, and AI-powered coaching — no backend required."
+---
+
+Gymnasia is a mobile fitness companion that lives entirely on your device. Track your workouts, log your meals, record body measurements, and get AI coaching — all without an internet connection for core functionality. When you choose to add an AI provider key, the app unlocks smart chat coaching powered by Anthropic Claude, OpenAI GPT, or Google Gemini.
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Get Gymnasia running on your phone in minutes
+  </Card>
+  <Card title="Training" icon="dumbbell" href="/features/training">
+    Build workout templates and track live sessions
+  </Card>
+  <Card title="Diet tracking" icon="utensils" href="/features/diet">
+    Log meals with macros and calorie breakdown
+  </Card>
+  <Card title="AI coaching" icon="robot" href="/features/ai-chat">
+    Chat with an AI coach using your own API key
+  </Card>
+  <Card title="Measurements" icon="ruler" href="/features/measurements">
+    Track weight, body fat, and body circumferences
+  </Card>
+  <Card title="BYOK setup" icon="key" href="/ai/byok-setup">
+    Connect Anthropic, OpenAI, or Google to enable AI features
+  </Card>
+</CardGroup>
+
+## What Gymnasia does
+
+Gymnasia is structured around four core tracking modules, all working offline by default:
+
+- **Training** — Create workout templates with exercises and series. Start live sessions, track rest timers, and log completed sets. Session history is saved as a snapshot so your records are always intact.
+- **Diet** — Log daily meals organized into breakfast, lunch, dinner, and snacks. Enter macros manually or let the AI estimate from a photo of your plate.
+- **Measurements** — Record weight, body fat percentage, and body circumferences over time to see your progress.
+- **AI Chat** — Once you add an API key, an AI coach answers questions, reviews your training, and helps with nutrition planning — with full awareness of your workout and diet history.
+
+## How AI features work
+
+Gymnasia uses a **Bring Your Own Key (BYOK)** model. You connect your existing API account from Anthropic, OpenAI, or Google directly in the app. Your key is stored securely on-device using the system keychain — it is never sent to any Gymnasia server.
+
+<Note>
+AI features are fully optional. All tracking features work normally without any API key configured.
+</Note>
+
+## Getting started
+
+<Steps>
+  <Step title="Install the app">
+    Run the app on your device via Expo Go or build a native APK. See the [installation guide](/installation) for full instructions.
+  </Step>
+  <Step title="Set your goal">
+    Open **Settings → Goal** and choose your current objective: bulk, cut, or maintain.
+  </Step>
+  <Step title="Create your first workout">
+    Go to the **Training** tab, tap **+**, and build your first workout template with exercises and sets.
+  </Step>
+  <Step title="(Optional) Add an AI key">
+    Go to **Settings → AI Provider** and enter an API key to unlock the AI coaching chat and photo-based food estimation.
+  </Step>
+</Steps>

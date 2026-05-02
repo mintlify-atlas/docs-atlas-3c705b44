@@ -1,0 +1,101 @@
+{
+  "projectType": "saas",
+  "projectName": "Gymnasia",
+  "projectDescription": "A local-first mobile fitness app built with Expo React Native for tracking workouts, diet, body measurements, and AI-powered coaching via BYOK.",
+  "theme": "almond",
+  "primaryColor": "#CBFF1A",
+  "lightColor": "#F4F7FB",
+  "darkColor": "#07090D",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/training",
+              "features/diet",
+              "features/measurements",
+              "features/ai-chat"
+            ]
+          },
+          {
+            "group": "AI & Integrations",
+            "pages": [
+              "ai/byok-setup",
+              "ai/providers",
+              "ai/safety"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/goals",
+              "configuration/diet-settings",
+              "configuration/notifications"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developer Guide",
+        "groups": [
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/local-first",
+              "architecture/data-model"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/setup",
+              "development/running-on-device",
+              "development/browser-preview",
+              "development/troubleshooting"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "contributing/guidelines",
+              "contributing/exercises-and-foods"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Workout template management with CRUD for exercises and series",
+    "Live workout sessions with rest timers, progress tracking, and wall-clock sync",
+    "Diet tracking with meals, macro/calorie logging, and AI photo estimation",
+    "Body measurements history (weight, body fat, circumferences)",
+    "AI chat coach with streaming responses (Anthropic, OpenAI, Google) via BYOK",
+    "Local-first architecture — works fully offline on mobile",
+    "Active goal management (bulk, cut, maintain)",
+    "Multi-provider AI support with per-provider API key management"
+  ],
+  "publicApiSurface": [
+    "TabKey: 'home' | 'training' | 'diet' | 'measures' | 'chat' | 'settings'",
+    "WorkoutTemplate — workout plan with exercises and series",
+    "WorkoutSession — live session state with elapsed time and series progress",
+    "DietDay / DietMeal / DietItem — hierarchical nutrition logging",
+    "Measurement — body metrics snapshot (weight, body fat, circumferences)",
+    "AIKey — BYOK key per provider (anthropic | openai | google)",
+    "ChatThread / ChatMessage — AI conversation threads with streaming",
+    "DietSettings — macro goals configuration (manual_calories | protein_by_weight)",
+    "SeriesType — training series variants (normal, dropset, superset, myoreps, etc.)"
+  ]
+}

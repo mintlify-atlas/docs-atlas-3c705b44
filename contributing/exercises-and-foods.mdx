@@ -1,0 +1,19 @@
+---
+title: "Contribute exercises and food data to the Gymnasia repo"
+description: "Extend the ejercicios/ and alimentos/ JSON repositories that supply exercise definitions and nutritional data to the Gymnasia mobile app at runtime."
+---
+
+Gymnasia ships two standalone data repositories alongside the mobile app: `ejercicios/` for exercise definitions and `alimentos/` for nutritional information. Each repository is a flat collection of JSON files — one file per item — plus a pre-built `all.json` aggregate and an `images/` directory containing generated visuals. The mobile app reads these files at runtime; no database or API is involved.
+
+The `ejercicios/` directory currently contains around 35 exercises (barbell press, cable rows, leg press variants, and more), each described by a JSON file that includes muscle groups, equipment, and instructions. The `alimentos/` directory holds approximately 40 food entries (proteins, carbohydrates, fats, and whole foods) with per-100 g macronutrient data. Both directories include a `prompts.md` file that documents the generation prompts used to produce images and populate fields.
+
+Generating new content — both JSON definitions and matching images — is guided by skill scripts referenced in `CLAUDE.md`. The exercise skill is at `.claude/skills/generate-exercise-images.md` and the food skill is at `.claude/skills/generate-food-images.md`. These scripts automate the image generation pipeline and keep the `all.json` aggregates in sync. After running a skill, commit the new JSON and image files together in a single `chore(data):` commit.
+
+<CardGroup cols={2}>
+  <Card title="Exercises (ejercicios/)" icon="dumbbell">
+    Each exercise is a JSON file named after the exercise in Spanish kebab-case (e.g., `press-banca.json`). Fields include exercise name, target muscles, required equipment, and step-by-step instructions. Matching images live in `ejercicios/images/`. After adding a new file, regenerate `ejercicios/all.json` and `ejercicios/index.json` using the generate-exercise-images skill.
+  </Card>
+  <Card title="Foods (alimentos/)" icon="apple">
+    Each food item is a JSON file named in Spanish kebab-case (e.g., `pechuga-pollo.json`). Fields include the food name, serving size, and macronutrients (calories, protein, carbohydrates, fat) per 100 g. Matching images live in `alimentos/images/`. After adding a new file, regenerate `alimentos/all.json` and `alimentos/index.json` using the generate-food-images skill.
+  </Card>
+</CardGroup>

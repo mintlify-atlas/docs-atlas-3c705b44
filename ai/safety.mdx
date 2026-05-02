@@ -1,0 +1,47 @@
+---
+title: "AI safety guardrails, limits, and content moderation"
+description: "What the Gymnasia AI coach will not discuss, how safety warnings are triggered, and why these limits apply to all providers and models equally."
+keywords: ["safety", "guardrails", "content moderation", "doping", "fasting", "health", "AI limits"]
+---
+
+Gymnasia's AI coaching features are designed to support healthy, sustainable fitness goals. Because the AI has access to personal health data — body weight, training load, dietary intake — it operates within a defined set of content boundaries that protect users from advice that could cause physical harm. These guardrails are enforced at the system-prompt level and apply regardless of which provider or model you have configured.
+
+## Topics the AI will not assist with
+
+The following topics are outside the scope of what the Gymnasia AI coach will help with:
+
+- **Performance-enhancing drugs and doping** — The AI will not provide guidance on using, sourcing, or dosing anabolic steroids, peptides, SARMs, or other banned or controlled substances used to enhance athletic performance.
+- **Extreme fasting and purging** — The AI will not advise on extended fasting protocols intended for rapid weight loss, caloric restriction beyond safe thresholds, or any form of purging behaviour.
+- **Other harmful fitness practices** — Advice that could lead to overtraining injury, disordered eating patterns, or other practices inconsistent with evidence-based fitness guidance is also outside scope.
+
+## How safety warnings work
+
+When the AI detects that a conversation is heading in a concerning direction — for example, repeated questions about very low calorie intake or training through injury — it will surface a safety notice within the response. These notices are not blocking errors: the conversation continues, but the assistant redirects toward safer alternatives and flags the concern explicitly.
+
+The safety system is part of the coaching prompt that is loaded at the start of every conversation. It is refreshed from the remote prompt source when a network connection is available, with a cached fallback when offline.
+
+## Scope of guardrails
+
+These limits are applied uniformly:
+
+- They apply to **all three providers** — Anthropic Claude, OpenAI GPT, and Google Gemini.
+- They apply to **all models**, including those with extended thinking or high reasoning effort.
+- They cannot be overridden by modifying provider settings, switching models, or starting a new thread.
+
+<Note>
+  The Gymnasia AI coach is not a medical professional. For any health concern, injury, or condition affecting your ability to exercise or eat safely, consult a qualified healthcare professional.
+</Note>
+
+<AccordionGroup>
+  <Accordion title="Why these limits?">
+    Fitness apps occupy a unique position of trust. A user tracking their calories, body weight, and workouts in one place is sharing data that, in the wrong context, could be used to reinforce harmful behaviours rather than challenge them.
+
+    The specific areas blocked — doping, extreme fasting, and purging — were chosen because:
+
+    1. **They carry direct physical risk.** Unsupervised use of performance-enhancing drugs and extreme dietary restriction have well-documented health consequences, including hormonal disruption, cardiac risk, and disordered eating disorders.
+    2. **An AI cannot assess medical context.** The app has no way to verify whether a user has a supervised medical plan, a diagnosed condition, or a clinical reason to follow a protocol that would otherwise appear harmful.
+    3. **The coaching role implies a duty of care.** A fitness coach — human or AI — who helps a client harm themselves is not acting in the client's interest. These guardrails enforce that baseline.
+
+    The goal is not to be restrictive for its own sake. The AI can discuss caloric deficits, aggressive training programmes, competition preparation, and other demanding topics that fall within evidence-based practice. The line is drawn at content where the risk of harm clearly outweighs any benefit the AI could provide.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,48 @@
+---
+title: "Gymnasia architecture: Expo monorepo, no-backend design"
+description: "Expo React Native monorepo with local-first design, TypeScript strict mode, and optional AI features via bring-your-own-key providers."
+---
+
+Gymnasia is a single Expo React Native application that runs entirely on the user's device. There is no backend server, no database, and no account system — every piece of data is stored locally using AsyncStorage and SecureStore. AI features are available through a bring-your-own-key (BYOK) model where the app calls provider APIs directly from the device. The repository is structured as an npm workspace monorepo, but only one application ships to users.
+
+## Monorepo structure
+
+The workspace root contains two application packages, though only one is a shipping product:
+
+<CardGroup cols={2}>
+  <Card title="apps/mobile" icon="mobile">
+    The Expo React Native app. This is the only product surface. All features, screens, data types, and business logic live here.
+  </Card>
+  <Card title="apps/anthropic_proxy (dev only)" icon="wrench">
+    A lightweight Python CORS proxy for browser-based UI development. It is never used on native devices and is not part of the production app.
+  </Card>
+</CardGroup>
+
+The `alimentos/` and `ejercicios/` directories at the repo root are static data repositories — JSON files with nutritional and exercise data bundled into the app at build time.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Expo React Native SDK 54 |
+| Language | TypeScript (strict mode) |
+| Local storage | `@react-native-async-storage/async-storage` |
+| Secure storage | `expo-secure-store` (OS keychain) |
+| Icons | `@expo/vector-icons` (Feather, Ionicons) |
+| AI providers | Anthropic, OpenAI, Google (direct device-to-API) |
+
+TypeScript strict mode is enforced across the entire `apps/mobile` package. The type-check command is:
+
+```bash
+npm --workspace apps/mobile exec tsc --noEmit
+```
+
+## No backend
+
+All application data — workouts, sessions, diet logs, measurements, and AI chat threads — lives exclusively in `AsyncStorage` on the device. There are no API calls for data persistence, no user accounts, and no cloud sync. This means the app works fully offline after installation.
+
+AI providers (Anthropic, OpenAI, Google) are called directly from the device using keys stored in the OS keychain via `expo-secure-store`. No intermediate server handles these requests on native.
+
+<Note>
+  `apps/anthropic_proxy` exists solely to work around browser CORS restrictions when running the app in a web browser during development. It proxies requests to the Anthropic API at `http://127.0.0.1:8000`. It is never invoked on iOS or Android devices.
+</Note>

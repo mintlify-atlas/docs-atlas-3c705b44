@@ -1,0 +1,70 @@
+---
+title: "Run Gymnasia on a physical iOS or Android device via Expo"
+description: "Start the Expo tunnel server, wait for the exp.direct URL, and scan the QR code in Expo Go (SDK 54) to load Gymnasia on your phone."
+---
+
+Gymnasia runs on physical devices through Expo Go using tunnel mode, which lets the dev server reach your phone over the internet rather than requiring it to be on the same Wi-Fi network. The tunnel produces an `exp://...exp.direct` URL that Expo Go can reach from anywhere. Follow the steps below to start the server correctly and avoid the most common connection pitfalls.
+
+## Start the tunnel server
+
+From the repo root, run:
+
+```bash
+npm --workspace apps/mobile run start -- --tunnel --clear
+```
+
+The `--clear` flag resets Metro's cache, which prevents stale-bundle errors after dependency changes. The second `--` is required to pass flags through the npm workspace command chain.
+
+<Warning>
+Do **not** use `npm run dev:mobile -- --tunnel --clear`. The root-level `dev:mobile` alias does not reliably forward flags through the workspace command chain, and Metro may start in LAN mode instead of tunnel mode without any error message.
+</Warning>
+
+## Verify the tunnel is ready
+
+Wait for the Metro output to show **both** of these lines before scanning the QR code:
+
+```
+Tunnel connected.
+Tunnel ready.
+```
+
+<Tip>
+Confirm that the displayed QR URL starts with `exp://` and contains `.exp.direct` — for example `exp://u.expo.dev/....exp.direct`. If the URL shows `exp://192.168.x.x:8081` instead, the tunnel did not start. Stop Metro, check your network, and re-run the start command.
+</Tip>
+
+## Scan the QR code
+
+Open **Expo Go** on your device and use the built-in QR scanner (Android) or the Camera app (iOS) to scan the code shown in the Metro terminal. The app will download the JavaScript bundle over the tunnel and launch.
+
+## Device setup flow
+
+<Steps>
+  <Step title="Install dependencies (if not already done)">
+    ```bash
+    npm install
+    ```
+  </Step>
+  <Step title="Start the tunnel server">
+    ```bash
+    npm --workspace apps/mobile run start -- --tunnel --clear
+    ```
+  </Step>
+  <Step title="Wait for tunnel confirmation">
+    Watch the terminal output until you see both `Tunnel connected.` and `Tunnel ready.`
+  </Step>
+  <Step title="Confirm the URL format">
+    Check that the QR URL contains `.exp.direct`, not a local IP address.
+  </Step>
+  <Step title="Scan with Expo Go">
+    Open Expo Go on your device and scan the QR code. The app will bundle and launch automatically.
+  </Step>
+</Steps>
+
+## If the app fails to load
+
+If Expo Go shows **"Failed to download remote update"**:
+
+1. Confirm the terminal shows `Tunnel ready.` and the URL contains `.exp.direct`.
+2. On Android, clear Expo Go app data (Settings → Apps → Expo Go → Clear data), or reinstall the app.
+3. Stop Metro and restart with `--tunnel --clear`.
+4. Re-scan the QR code while Metro is still running.

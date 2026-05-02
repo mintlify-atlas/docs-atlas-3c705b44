@@ -1,0 +1,46 @@
+---
+title: "Rest timer notifications and alert permissions setup"
+description: "Gymnasia fires a local notification and plays a chime when your rest period ends between sets. Learn how to enable alerts on iOS and Android."
+---
+
+Gymnasia uses local notifications to alert you when a rest period ends during a workout session. When you complete a set, a countdown timer starts. When it reaches zero, the app plays a chime (`rest_finished.wav`) and sends a local notification — even if the app is in the background or the screen is locked.
+
+## How rest timer notifications work
+
+1. You complete a set and a rest timer starts automatically.
+2. Gymnasia schedules a local notification for the end of the rest period using `expo-notifications`.
+3. When the timer expires, the chime plays via `expo-av` and the notification fires.
+4. Tapping the notification brings you back to the active session.
+
+<Note>
+Rest timer notifications are local — they do not require an internet connection and no data leaves your device.
+</Note>
+
+## Enabling notifications
+
+<Tabs>
+  <Tab title="iOS">
+    On first launch, Gymnasia requests notification permission. If you declined, re-enable it in:
+
+    **Settings → Gymnasia → Notifications → Allow Notifications**
+  </Tab>
+  <Tab title="Android">
+    Gymnasia requires the following Android permissions (declared in `app.json`):
+
+    | Permission | Purpose |
+    |---|---|
+    | `FOREGROUND_SERVICE` | Keep session timer running when app is backgrounded |
+    | `WAKE_LOCK` | Prevent device sleep during active session |
+    | `VIBRATE` | Haptic feedback at rest end |
+    | `SCHEDULE_EXACT_ALARM` | Fire the notification at the exact rest-end time |
+    | `RECEIVE_BOOT_COMPLETED` | Re-schedule alarms after device restart |
+
+    <Warning>
+    On Android 12 and later, `SCHEDULE_EXACT_ALARM` requires explicit user approval. If rest timer notifications don't fire, go to **Settings → Apps → Gymnasia → Alarms & Reminders** and enable the permission manually.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Sound
+
+The rest-end chime is bundled with the app as `assets/rest_finished.wav`. The volume follows your device's media volume — turn it up before a session if you want an audible alert.

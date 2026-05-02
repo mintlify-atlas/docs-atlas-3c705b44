@@ -1,0 +1,85 @@
+---
+title: "Track body measurements and visualise progress over time"
+description: "Log weight, body fat, height, and nine circumference sites on any date, attach a progress photo, and visualise trends across configurable time periods."
+keywords: ["measurements", "body composition", "weight tracking", "circumferences", "progress photos", "body fat"]
+---
+
+The measurements module gives you a longitudinal record of your body composition. Each measurement entry is stamped with a date and can include any combination of weight, body fat percentage, height, nine circumference sites, and an optional progress photo. You do not need to fill every field — a weight-only entry is just as valid as a full-body assessment.
+
+## Logged metrics
+
+All metrics are stored in a single `Measurement` record:
+
+```typescript
+type Measurement = {
+  id: string;
+  measured_at: string;       // ISO date-time of the measurement
+  weight_kg: number | null;
+  body_fat_pct: number | null;
+  height_cm: number | null;
+  neck_cm: number | null;
+  chest_cm: number | null;
+  waist_cm: number | null;
+  hips_cm: number | null;
+  biceps_cm: number | null;
+  quadriceps_cm: number | null;
+  calf_cm: number | null;
+  photo_uri: string | null;  // local URI of a body progress photo
+};
+```
+
+Every numeric field is nullable so you can log a partial measurement at any time without leaving placeholder zeros in your history.
+
+<Columns cols={3}>
+  <Card title="Body composition" icon="activity">
+    **weight_kg** — total body weight in kilograms.
+
+    **body_fat_pct** — body fat percentage estimated by any method (calipers, DEXA, BIA, etc.).
+
+    **height_cm** — standing height in centimetres. Typically logged once or updated infrequently.
+  </Card>
+  <Card title="Circumferences" icon="circle">
+    Nine body sites measured in centimetres:
+
+    - Neck
+    - Chest
+    - Waist
+    - Hips
+    - Biceps
+    - Quadriceps
+    - Calf
+  </Card>
+  <Card title="Progress photos" icon="camera">
+    Attach a single body photo per measurement entry via `photo_uri`. Photos are stored locally on-device. Use them to create a visual timeline alongside your numerical data.
+  </Card>
+</Columns>
+
+## Logging a measurement
+
+<Steps>
+  <Step title="Open the measurements tab">
+    Tap the measurements icon in the bottom navigation. The screen opens on the history list, sorted most-recent first.
+  </Step>
+  <Step title="Add a new entry">
+    Tap the add button. The form pre-fills `measured_at` with the current date and time, which you can change using the date picker.
+  </Step>
+  <Step title="Enter values">
+    Fill in any fields you have data for. All fields are optional — enter only what you measured. Weight and circumferences accept decimal values.
+  </Step>
+  <Step title="Attach a photo (optional)">
+    Tap the photo field to open the image picker and select or capture a progress photo. The image is saved locally and linked to this measurement.
+  </Step>
+  <Step title="Save">
+    Tap save to write the entry. It appears immediately at the top of the history list.
+  </Step>
+</Steps>
+
+## History and chart view
+
+The history list shows all your measurement entries ordered by date descending. Tapping an entry opens it for editing or deletion — editing a single entry does not affect any other entries.
+
+The chart view plots a selected metric over a configurable time window. Supported periods are `1m`, `3m`, `6m`, and `all`. The default period is `3m`, stored in user preferences. Switch between metrics — weight, body fat, or any circumference site — using the metric selector above the chart.
+
+<Note>
+  Deleting a measurement is permanent. The entry and its attached photo reference are removed from local storage and cannot be recovered.
+</Note>
